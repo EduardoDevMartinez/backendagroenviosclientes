@@ -295,18 +295,47 @@ public class MercadoPagoService {
         return total.multiply(comisionMpTasaDefault).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /**
+     * Lo que Mercado Pago le retuvo al vendedor por este pago. Solo cuentan los cargos que
+     * paga el vendedor (fee_payer = collector): los que paga el comprador, como el
+     * financiamiento a meses, se le suman a él y no salen de lo que cobran comercio y fletista.
+     * Si fee_details no sirve, se deduce de la diferencia entre el monto y el neto recibido.
+     * Visible al paquete para poder probarlo sin llamar al API.
+     */
     @SuppressWarnings("unchecked")
-    private BigDecimal extraerComisionDeFeeDetails(Map<String, Object> pago) {
-        if (pago == null || !(pago.get("fee_details") instanceof List<?> feeDetails) || feeDetails.isEmpty()) {
+    BigDecimal extraerComisionDeFeeDetails(Map<String, Object> pago) {
+        if (pago == null) {
             return null;
         }
-        BigDecimal suma = BigDecimal.ZERO;
-        for (Object entry : feeDetails) {
-            if (entry instanceof Map<?, ?> fee && fee.get("amount") != null) {
-                suma = suma.add(BigDecimal.valueOf(((Number) fee.get("amount")).doubleValue()));
+
+        BigDecimal deFeeDetails = null;
+        if (pago.get("fee_details") instanceof List<?> feeDetails) {
+            BigDecimal suma = BigDecimal.ZERO;
+            for (Object entry : feeDetails) {
+                if (entry instanceof Map<?, ?> fee && fee.get("amount") != null
+                        && !"payer".equals(fee.get("fee_payer"))) {
+                    suma = suma.add(BigDecimal.valueOf(((Number) fee.get("amount")).doubleValue()));
+                }
+            }
+            if (suma.compareTo(BigDecimal.ZERO) > 0) {
+                deFeeDetails = suma.setScale(2, RoundingMode.HALF_UP);
             }
         }
-        return suma.compareTo(BigDecimal.ZERO) > 0 ? suma.setScale(2, RoundingMode.HALF_UP) : null;
+
+        BigDecimal deNeto = null;
+        if (pago.get("transaction_amount") instanceof Number monto
+                && pago.get("transaction_details") instanceof Map<?, ?> detalle
+                && detalle.get("net_received_amount") instanceof Number neto
+                && neto.doubleValue() > 0 && neto.doubleValue() < monto.doubleValue()) {
+            deNeto = BigDecimal.valueOf(monto.doubleValue()).subtract(BigDecimal.valueOf(neto.doubleValue()))
+                    .setScale(2, RoundingMode.HALF_UP);
+        }
+
+        if (deFeeDetails != null && deNeto != null && deFeeDetails.subtract(deNeto).abs().compareTo(new BigDecimal("0.02")) > 0) {
+            log.warn("Comisión de Mercado Pago: fee_details={} y monto-neto={} no coinciden, se usa fee_details",
+                    deFeeDetails, deNeto);
+        }
+        return deFeeDetails != null ? deFeeDetails : deNeto;
     }
 
     /**
