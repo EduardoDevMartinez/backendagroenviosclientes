@@ -23,6 +23,10 @@ public class ProductResponseDTO {
     private BigDecimal discountPercentage;
     private Integer stockAvailable;
     private Integer wholesaleQuantity;
+    private Boolean freshnessEnabled;
+    private Integer stockVerde;
+    private Integer stockNormal;
+    private Integer stockMaduro;
     private String unit;
     private String imageUrl;
     private String thumbnailUrl;
@@ -47,6 +51,10 @@ public class ProductResponseDTO {
                 .discountPercentage(product.getDiscountPercentage())
                 .stockAvailable(product.getStockAvailable())
                 .wholesaleQuantity(product.getWholesaleQuantity())
+                .freshnessEnabled(Boolean.TRUE.equals(product.getFreshnessEnabled()))
+                .stockVerde(product.getStockVerde())
+                .stockNormal(product.getStockNormal())
+                .stockMaduro(product.getStockMaduro())
                 .unit(product.getUnit())
                 .imageUrl(imageUrl)
                 .thumbnailUrl(thumbnailUrl)

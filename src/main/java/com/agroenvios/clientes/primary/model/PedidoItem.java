@@ -33,4 +33,7 @@ public class PedidoItem {
     private Long productId;
 
     private Long tradeShopId;
+
+    // Nivel de frescura elegido por el cliente (VERDE/NORMAL/MADURO); null si el producto no la maneja
+    private String freshnessLevel;
 }

@@ -119,6 +119,10 @@ public class ExternalOrderBridgeService {
                         // proveedores tenga que recalcularlo desde su propio catálogo, que puede
                         // haber cambiado desde que se hizo el pedido.
                         item.put("unitPrice", i.getPrecio());
+                        // Nivel de frescura elegido (null si el producto no la maneja)
+                        if (i.getFreshnessLevel() != null && !i.getFreshnessLevel().isBlank()) {
+                            item.put("freshnessLevel", i.getFreshnessLevel());
+                        }
                         return item;
                     })
                     .collect(Collectors.toList());

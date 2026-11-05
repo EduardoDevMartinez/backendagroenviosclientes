@@ -173,6 +173,59 @@ class MercadoPagoServiceStockTest {
         assertDoesNotThrow(() -> service.validarStock(List.of(item(null, "Antiguo", 1))));
     }
 
+    // ─── Frescura ─────────────────────────────────────────────────────────────────
+
+    private Product conFrescura(int verde, int normal, int maduro) {
+        Product p = producto(11, "Plátano", verde + normal + maduro, true, true);
+        p.setFreshnessEnabled(true);
+        p.setStockVerde(verde);
+        p.setStockNormal(normal);
+        p.setStockMaduro(maduro);
+        return p;
+    }
+
+    private ItemPagoDto item(Long productId, String nombre, double cantidad, String nivel) {
+        ItemPagoDto item = item(productId, nombre, cantidad);
+        item.setFreshnessLevel(nivel);
+        return item;
+    }
+
+    @Test
+    void conFrescuraRechazaSiElNivelElegidoNoAlcanzaAunqueElTotalSi() {
+        catalogo(conFrescura(0, 5, 3));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.validarStock(List.of(item(11L, "Plátano", 2, "VERDE"))));
+
+        assertTrue(error.getReason().contains("Plátano (Verde agotado)"), error.getReason());
+    }
+
+    @Test
+    void conFrescuraRechazaPedirMasDeLoQueTieneElNivel() {
+        catalogo(conFrescura(1, 5, 3));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.validarStock(List.of(item(11L, "Plátano", 4, "maduro"))));
+
+        assertTrue(error.getReason().contains("Plátano (Maduro: solo quedan 3)"), error.getReason());
+    }
+
+    @Test
+    void conFrescuraPermiteVariosNivelesSiCadaUnoAlcanza() {
+        catalogo(conFrescura(2, 5, 3));
+
+        assertDoesNotThrow(() -> service.validarStock(List.of(
+                item(11L, "Plátano", 2, "VERDE"),
+                item(11L, "Plátano", 3, "MADURO"))));
+    }
+
+    @Test
+    void conFrescuraUnCarritoViejoSinNivelSoloValidaElTotal() {
+        catalogo(conFrescura(0, 5, 3));
+
+        assertDoesNotThrow(() -> service.validarStock(List.of(item(11L, "Plátano", 6))));
+    }
+
     // ─── Auxiliares ───────────────────────────────────────────────────────────────
 
     private void catalogo(Product... productos) {

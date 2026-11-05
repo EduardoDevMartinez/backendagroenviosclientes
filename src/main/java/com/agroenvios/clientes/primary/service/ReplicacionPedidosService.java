@@ -141,6 +141,7 @@ public class ReplicacionPedidosService {
         dto.setPrecio(item.getPrecioUnitario().doubleValue());
         dto.setProductId(item.getProductId());
         dto.setTradeShopId(item.getTradeShopId());
+        dto.setFreshnessLevel(item.getFreshnessLevel());
         return dto;
     }
 }

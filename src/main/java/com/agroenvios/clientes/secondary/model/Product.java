@@ -33,6 +33,20 @@ public class Product {
 
     private Integer wholesaleQuantity;
 
+    // Frescura (la configura el comercio en proveedores): si está activa, stockAvailable es la
+    // suma de los tres niveles y el cliente elige uno al agregar al carrito.
+    @Column(name = "freshness_enabled")
+    private Boolean freshnessEnabled;
+
+    @Column(name = "stock_verde")
+    private Integer stockVerde;
+
+    @Column(name = "stock_normal")
+    private Integer stockNormal;
+
+    @Column(name = "stock_maduro")
+    private Integer stockMaduro;
+
     private String unit;
 
     @Column(name = "image_key")

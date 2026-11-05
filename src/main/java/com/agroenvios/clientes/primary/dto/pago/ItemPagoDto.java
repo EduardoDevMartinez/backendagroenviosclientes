@@ -12,4 +12,7 @@ public class ItemPagoDto {
     // poder reconstruir el pedido allá cuando se apruebe el pago
     private Long productId;
     private Long tradeShopId;
+
+    // Nivel de frescura elegido (VERDE/NORMAL/MADURO) en productos que la manejan
+    private String freshnessLevel;
 }

@@ -13,6 +13,7 @@ public class PedidoItemResponse {
     private BigDecimal precioUnitario;
     private BigDecimal subtotal;
     private Long tradeShopId;
+    private String freshnessLevel;
     private String tradeShopNombre;
     private String tradeShopLogoUrl;
 
@@ -24,6 +25,7 @@ public class PedidoItemResponse {
         dto.setPrecioUnitario(item.getPrecioUnitario());
         dto.setSubtotal(item.getPrecioUnitario().multiply(BigDecimal.valueOf(item.getCantidad())));
         dto.setTradeShopId(item.getTradeShopId());
+        dto.setFreshnessLevel(item.getFreshnessLevel());
         dto.setTradeShopNombre(tradeShopNombre);
         dto.setTradeShopLogoUrl(tradeShopLogoUrl);
         return dto;

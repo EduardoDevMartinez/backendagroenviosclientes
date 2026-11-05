@@ -151,6 +151,7 @@ public class PedidoService {
             pi.setPrecioUnitario(BigDecimal.valueOf(item.getPrecio()));
             pi.setProductId(item.getProductId());
             pi.setTradeShopId(item.getTradeShopId());
+            pi.setFreshnessLevel(item.getFreshnessLevel());
             return pi;
         }).toList();
 

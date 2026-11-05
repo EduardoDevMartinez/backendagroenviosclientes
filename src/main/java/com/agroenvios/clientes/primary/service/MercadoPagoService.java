@@ -354,14 +354,20 @@ public class MercadoPagoService {
             return;
         }
 
-        // Un mismo producto puede venir en varias líneas del carrito: se suma lo pedido
+        // Un mismo producto puede venir en varias líneas del carrito: se suma lo pedido. En
+        // productos con frescura la cantidad se agrupa por (producto, nivel), porque cada
+        // nivel tiene su propio inventario.
         Map<Long, Double> pedidoPorProducto = new LinkedHashMap<>();
+        Map<Long, Map<String, Double>> pedidoPorNivel = new LinkedHashMap<>();
         Map<Long, String> nombrePorProducto = new HashMap<>();
         for (ItemPagoDto item : items) {
             if (item.getProductId() == null) {
                 continue; // carritos anteriores a que se guardara la referencia al producto
             }
             pedidoPorProducto.merge(item.getProductId(), item.getCantidad(), Double::sum);
+            String nivel = item.getFreshnessLevel() == null ? "" : item.getFreshnessLevel().trim().toUpperCase();
+            pedidoPorNivel.computeIfAbsent(item.getProductId(), k -> new LinkedHashMap<>())
+                    .merge(nivel, item.getCantidad(), Double::sum);
             nombrePorProducto.putIfAbsent(item.getProductId(), item.getNombre());
         }
         if (pedidoPorProducto.isEmpty()) {
@@ -392,6 +398,26 @@ public class MercadoPagoService {
                 problemas.add(nombre + " (agotado)");
             } else if (cantidad > stock) {
                 problemas.add(nombre + " (solo quedan " + stock + ")");
+            } else if (Boolean.TRUE.equals(producto.getFreshnessEnabled())) {
+                // Con frescura, además del total cada nivel pedido debe tener lo suficiente
+                pedidoPorNivel.get(productId).forEach((nivel, cantidadNivel) -> {
+                    if (nivel.isEmpty()) {
+                        return; // carrito de una versión anterior de la app: basta con el total
+                    }
+                    Integer delNivel = switch (nivel) {
+                        case "VERDE" -> producto.getStockVerde();
+                        case "NORMAL" -> producto.getStockNormal();
+                        case "MADURO" -> producto.getStockMaduro();
+                        default -> null;
+                    };
+                    int disponible = delNivel != null ? delNivel : 0;
+                    String etiqueta = nivel.substring(0, 1) + nivel.substring(1).toLowerCase();
+                    if (disponible <= 0) {
+                        problemas.add(nombre + " (" + etiqueta + " agotado)");
+                    } else if (cantidadNivel > disponible) {
+                        problemas.add(nombre + " (" + etiqueta + ": solo quedan " + disponible + ")");
+                    }
+                });
             }
         });
 
