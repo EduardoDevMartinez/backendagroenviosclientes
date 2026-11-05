@@ -81,6 +81,10 @@ public class EmailService {
 
     public record LineaFactura(String nombre, String cantidad, String subtotal) {}
 
+    /** Datos fiscales del cliente que el comercio necesita para emitir el CFDI. */
+    public record DatosFiscalesFactura(String rfc, String tipoPersona, String regimenFiscal,
+                                       String codigoPostal, String correo) {}
+
     /**
      * Avisa a un comercio que un cliente pidió factura de su pedido. El Reply-To es el correo
      * del cliente: el comercio le contesta directo para pedirle sus datos fiscales.
@@ -88,7 +92,8 @@ public class EmailService {
     @Async
     public void sendInvoiceRequestEmail(String toEmail, String comercio, Long pedidoId, String fechaPedido,
                                         String clienteNombre, String clienteCorreo, String clienteTelefono,
-                                        List<LineaFactura> lineas, String totalComercio, String fechaLimite) {
+                                        List<LineaFactura> lineas, String totalComercio, String fechaLimite,
+                                        DatosFiscalesFactura fiscales) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -108,6 +113,7 @@ public class EmailService {
             context.setVariable("lineas", lineas);
             context.setVariable("totalComercio", totalComercio);
             context.setVariable("fechaLimite", fechaLimite);
+            context.setVariable("fiscales", fiscales);
             helper.setText(templateEngine.process("email/invoice-request", context), true);
 
             ClassPathResource logo = new ClassPathResource("static/images/logo.png");

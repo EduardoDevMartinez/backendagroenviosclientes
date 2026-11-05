@@ -3,10 +3,13 @@ package com.agroenvios.clientes.primary.service;
 import com.agroenvios.clientes.primary.dto.pago.ItemPagoDto;
 import com.agroenvios.clientes.primary.dto.pago.PedidoPageDTO;
 import com.agroenvios.clientes.primary.dto.pago.PedidoResponse;
+import com.agroenvios.clientes.primary.model.DatosFiscales;
 import com.agroenvios.clientes.primary.model.PagoPendiente;
 import com.agroenvios.clientes.primary.model.Pedido;
 import com.agroenvios.clientes.primary.model.PedidoFacturaSolicitud;
 import com.agroenvios.clientes.primary.model.PedidoItem;
+import com.agroenvios.clientes.primary.model.RegimenFiscal;
+import com.agroenvios.clientes.primary.model.TipoPersona;
 import com.agroenvios.clientes.primary.model.User;
 import com.agroenvios.clientes.primary.repository.PagoPendienteRepository;
 import com.agroenvios.clientes.primary.repository.PedidoFacturaSolicitudRepository;
@@ -60,6 +63,7 @@ public class PedidoService {
     private final MercadoPagoService mercadoPagoService;
     private final EmailService emailService;
     private final PedidoFacturaSolicitudRepository facturaSolicitudRepository;
+    private final DatosFiscalesService datosFiscalesService;
 
     @Value("${aws.s3.proveedores-bucket:agroenvios-files}")
     private String proveedoresBucket;
@@ -269,6 +273,12 @@ public class PedidoService {
                             + PedidoResponse.limiteFactura(pedido) + ")");
         }
 
+        // El comercio necesita estos datos para emitir el CFDI; la app los pide antes de llegar aquí,
+        // pero el servidor no confía en eso.
+        DatosFiscales fiscales = datosFiscalesService.buscar(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        "Registra tus datos fiscales para poder solicitar tu factura"));
+
         String correo = tradeShopRepository.findCorreoContacto(tradeShopId).stream().findFirst()
                 .orElseThrow(() -> {
                     log.warn("Pedido {}: comercio {} sin correo de contacto para solicitud de factura", pedidoId, tradeShopId);
@@ -296,7 +306,14 @@ public class PedidoService {
                 tienda != null && tienda.nombre() != null ? tienda.nombre() : "Comercio",
                 pedido.getId(), pedido.getCreatedAt().format(FORMATO_FECHA),
                 nombreCliente, user.getCorreo(), user.getTelefono(),
-                lineas, moneda(total), PedidoResponse.limiteFactura(pedido).format(FORMATO_FECHA));
+                lineas, moneda(total), PedidoResponse.limiteFactura(pedido).format(FORMATO_FECHA),
+                new EmailService.DatosFiscalesFactura(
+                        fiscales.getRfc(),
+                        fiscales.getTipoPersona() == TipoPersona.MORAL ? "Persona moral" : "Persona física",
+                        RegimenFiscal.porClave(fiscales.getRegimenFiscal())
+                                .map(r -> r.clave() + " - " + r.descripcion()).orElse(fiscales.getRegimenFiscal()),
+                        fiscales.getCodigoPostal(),
+                        fiscales.getCorreo()));
 
         PedidoFacturaSolicitud solicitud = new PedidoFacturaSolicitud();
         solicitud.setPedidoId(pedidoId);

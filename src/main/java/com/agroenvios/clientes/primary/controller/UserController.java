@@ -1,11 +1,16 @@
 package com.agroenvios.clientes.primary.controller;
 
+import com.agroenvios.clientes.primary.dto.fiscal.DatosFiscalesRequest;
+import com.agroenvios.clientes.primary.dto.fiscal.DatosFiscalesResponse;
 import com.agroenvios.clientes.primary.dto.user.PushTokenRequest;
 import com.agroenvios.clientes.primary.dto.user.ResponseUser;
+import com.agroenvios.clientes.primary.model.User;
+import com.agroenvios.clientes.primary.service.DatosFiscalesService;
 import com.agroenvios.clientes.primary.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,6 +20,24 @@ import org.springframework.web.multipart.MultipartFile;
 public class UserController {
 
     private final UserService userService;
+    private final DatosFiscalesService datosFiscalesService;
+
+    private User getCurrentAuthUser() {
+        return (User) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+    }
+
+    // 204 cuando el cliente aún no registra sus datos fiscales: la app abre el formulario.
+    @GetMapping("/datos-fiscales")
+    public ResponseEntity<DatosFiscalesResponse> getDatosFiscales() {
+        return datosFiscalesService.obtener(getCurrentAuthUser())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PutMapping("/datos-fiscales")
+    public ResponseEntity<DatosFiscalesResponse> saveDatosFiscales(@RequestBody @Valid DatosFiscalesRequest request) {
+        return ResponseEntity.ok(datosFiscalesService.guardar(getCurrentAuthUser(), request));
+    }
 
     @GetMapping("/me")
     public ResponseEntity<ResponseUser> getCurrentUserData() {
