@@ -30,6 +30,7 @@ class DatosFiscalesServiceTest {
         DatosFiscalesRequest r = new DatosFiscalesRequest();
         r.setTipoPersona(tipo);
         r.setRfc(rfc);
+        r.setNombreFiscal("  juan   pérez lópez ");
         r.setRegimenFiscal(regimen);
         r.setCodigoPostal("20000");
         r.setCorreo("cliente@correo.com");
@@ -44,6 +45,7 @@ class DatosFiscalesServiceTest {
         DatosFiscalesResponse res = service.guardar(user, request(TipoPersona.FISICA, " xaxx010101000 ", "612"));
 
         assertEquals("XAXX010101000", res.rfc());
+        assertEquals("JUAN PÉREZ LÓPEZ", res.nombreFiscal());
         assertEquals("612", res.regimenFiscal());
         verify(repository).save(any(DatosFiscales.class));
     }

@@ -15,6 +15,10 @@ public class DatosFiscalesRequest {
     @Size(max = 13, message = "El RFC no puede exceder 13 caracteres")
     private String rfc;
 
+    @NotBlank(message = "El nombre fiscal es obligatorio")
+    @Size(max = 300, message = "El nombre fiscal no puede exceder 300 caracteres")
+    private String nombreFiscal;
+
     @NotNull(message = "El tipo de persona es obligatorio")
     private TipoPersona tipoPersona;
 

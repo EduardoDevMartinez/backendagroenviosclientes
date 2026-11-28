@@ -23,6 +23,11 @@ public class DatosFiscales extends BaseEntity {
     @Column(nullable = false, length = 13)
     private String rfc;
 
+    // Nombre o razón social tal como aparece en la constancia del SAT (obligatorio en CFDI 4.0).
+    // Nullable en BD porque los registros previos no lo tienen: el request sí lo exige.
+    @Column(name = "nombre_fiscal", length = 300)
+    private String nombreFiscal;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_persona", nullable = false, length = 10)
     private TipoPersona tipoPersona;

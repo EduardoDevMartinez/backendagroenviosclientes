@@ -82,7 +82,7 @@ public class EmailService {
     public record LineaFactura(String nombre, String cantidad, String subtotal) {}
 
     /** Datos fiscales del cliente que el comercio necesita para emitir el CFDI. */
-    public record DatosFiscalesFactura(String rfc, String tipoPersona, String regimenFiscal,
+    public record DatosFiscalesFactura(String rfc, String nombreFiscal, String tipoPersona, String regimenFiscal,
                                        String codigoPostal, String correo) {}
 
     /**

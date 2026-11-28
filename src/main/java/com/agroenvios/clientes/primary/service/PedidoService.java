@@ -279,6 +279,11 @@ public class PedidoService {
         DatosFiscales fiscales = datosFiscalesService.buscar(user.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                         "Registra tus datos fiscales para poder solicitar tu factura"));
+        // Los registros anteriores al campo no lo tienen y el CFDI 4.0 no se puede emitir sin él.
+        if (fiscales.getNombreFiscal() == null || fiscales.getNombreFiscal().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Completa tu nombre fiscal en tus datos fiscales para poder solicitar tu factura");
+        }
 
         String correo = tradeShopRepository.findCorreoContacto(tradeShopId).stream().findFirst()
                 .orElseThrow(() -> {
@@ -310,6 +315,7 @@ public class PedidoService {
                 lineas, moneda(total), PedidoResponse.limiteFactura(pedido).format(FORMATO_FECHA),
                 new EmailService.DatosFiscalesFactura(
                         fiscales.getRfc(),
+                        fiscales.getNombreFiscal(),
                         fiscales.getTipoPersona() == TipoPersona.MORAL ? "Persona moral" : "Persona física",
                         RegimenFiscal.porClave(fiscales.getRegimenFiscal())
                                 .map(r -> r.clave() + " - " + r.descripcion()).orElse(fiscales.getRegimenFiscal()),

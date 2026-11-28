@@ -49,6 +49,8 @@ public class DatosFiscalesService {
             return nuevo;
         });
         datos.setRfc(rfc);
+        // El SAT lo compara contra la constancia: mayúsculas y sin espacios repetidos.
+        datos.setNombreFiscal(request.getNombreFiscal().trim().replaceAll("\\s+", " ").toUpperCase(Locale.ROOT));
         datos.setTipoPersona(request.getTipoPersona());
         datos.setCodigoPostal(request.getCodigoPostal());
         datos.setCorreo(request.getCorreo().trim());
