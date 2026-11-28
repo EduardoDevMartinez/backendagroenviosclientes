@@ -54,7 +54,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class EnvioService {
 
-    private static final String ORS_URL = "https://api.openrouteservice.org/v2/directions/driving-car";
+    private static final String ORS_URL = "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
 
     @Value("${ors.api-key}")
     private String orsApiKey;
